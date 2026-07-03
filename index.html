@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JK_GAME - Cyber Dodge</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #060913;
+            color: #ffffff;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+        #score-board {
+            font-size: 20px;
+            font-weight: bold;
+            color: #00f2fe;
+            margin-top: 15px;
+            text-shadow: 0 0 10px #00f2fe;
+            z-index: 10;
+        }
+        #game-container {
+            position: relative;
+            width: 100vw;
+            max-width: 480px;
+            height: 75vh;
+            background: #0b132b;
+            border: 2px solid #1c2541;
+            margin-top: 15px;
+            overflow: hidden;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.1);
+        }
+        #player {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 70px;
+            height: 15px;
+            background: #00f2fe;
+            border-radius: 10px;
+            box-shadow: 0 0 15px #00f2fe;
+        }
+        .enemy {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background: #ff7b72;
+            border-radius: 4px;
+            box-shadow: 0 0 10px #ff7b72;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="score-board">SCORE: <span id="score">0</span></div>
+    
+    <div id="game-container">
+        <div id="player"></div>
+    </div>
+
+<script>
+    const container = document.getElementById('game-container');
+    const player = document.getElementById('player');
+    const scoreDisplay = document.getElementById('score');
+
+    let score = 0;
+    let gameOver = false;
+    let playerX = container.clientWidth / 2 - 35;
+    let enemies = [];
+    let enemySpeed = 4;
+    let spawnRate = 0.03;
+
+    // Mobile touch control to move the player shield
+    container.addEventListener('touchmove', (e) => {
+        if (gameOver) return;
+        const rect = container.getBoundingClientRect();
+        const touchX = e.touches[0].clientX - rect.left;
+        
+        // Keep inside boundaries
+        playerX = Math.max(0, Math.min(container.clientWidth - 70, touchX - 35));
+        player.style.left = playerX + 'px';
+    });
+
+    // Game loop
+    function update() {
+        if (gameOver) return;
+
+        // Spawn enemies randomly
+        if (Math.random() < spawnRate) {
+            createEnemy();
+        }
+
+        // Move enemies
+        for (let i = enemies.length - 1; i >= 0; i--) {
+            let enemy = enemies[i];
+            let currentTop = parseFloat(enemy.style.top) || 0;
+            currentTop += enemySpeed;
+            enemy.style.top = currentTop + 'px';
+
+            // Check Collision with player
+            let enemyLeft = parseFloat(enemy.style.left);
+            let playerBottom = container.clientHeight - 35; 
+
+            if (currentTop >= playerBottom && currentTop <= playerBottom + 15) {
+                if (enemyLeft + 25 >= playerX && enemyLeft <= playerX + 70) {
+                    endGame();
+                    return;
+                }
+            }
+
+            // Remove out of bounds enemies and update score
+            if (currentTop > container.clientHeight) {
+                enemy.remove();
+                enemies.splice(i, 1);
+                score++;
+                scoreDisplay.innerText = score;
+
+                // Increase difficulty gradually
+                if (score % 10 === 0) {
+                    enemySpeed += 0.5;
+                    spawnRate += 0.005;
+                }
+            }
+        }
+
+        requestAnimationFrame(update);
+    }
+
+    function createEnemy() {
+        const enemy = document.createElement('div');
+        enemy.className = 'enemy';
+        enemy.style.top = '0px';
+        enemy.style.left = Math.random() * (container.clientWidth - 25) + 'px';
+        container.appendChild(enemy);
+        enemies.push(enemy);
+    }
+
+    function endGame() {
+        gameOver = true;
+        alert("GAME OVER! Your final score is: " + score);
+        location.reload();
+    }
+
+    // Start the game loop
+    requestAnimationFrame(update);
+</script>
+
+</body>
+</html>
